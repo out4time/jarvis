@@ -2,6 +2,7 @@
 
 ### A face to your local LLM.
 ##Preview here https://out4time.github.io/jarvis/
+
 Jarvis is a desktop assistant that gives your local AI a face. It uses Ollama to run locally downloaded language models and provides a visual interface with voice interaction and animated expressions.
 
 Currently in beta. Still a work in progress.
