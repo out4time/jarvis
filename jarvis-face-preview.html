@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS — A face to your local LLM</title>
+<style>
+:root{color-scheme:dark;--cyan:#55ddff;--muted:#6d8793;--panel:#0b1116;--line:rgba(126,205,225,.13)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#030608;color:#eaf8fc;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100vh;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,rgba(0,125,164,.10),transparent 42%),#030608}
+.shell{width:min(980px,94vw);min-height:min(700px,92vh);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,rgba(13,23,29,.92),rgba(4,9,13,.96));box-shadow:0 30px 100px #000b,0 0 90px rgba(0,183,230,.055);overflow:hidden}
+header{height:76px;flex-shrink:0;padding:0 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:34px;height:34px;border:1px solid rgba(85,221,255,.35);border-radius:11px;display:grid;place-items:center;color:var(--cyan);font-size:17px;box-shadow:inset 0 0 18px #25cfff16,0 0 22px #25cfff12}
+.brand strong{letter-spacing:.19em;font-size:13px}.brand small{display:block;color:#6d8793;font-size:10px;letter-spacing:.12em;margin-top:3px}
+.header-right{display:flex;align-items:center;gap:12px}.github-link{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid rgba(126,205,225,.18);border-radius:11px;color:#b9d1da;text-decoration:none;font-size:11px;letter-spacing:.04em;background:linear-gradient(135deg,#10212a,#091218);transition:.2s}.github-link:hover{border-color:#45c9ed;color:#e8fbff;box-shadow:0 0 22px #18bde522;transform:translateY(-1px)}.github-link svg{width:15px;height:15px;fill:currentColor}.pill{font-size:10px;letter-spacing:.14em;color:#8aa3ad;border:1px solid var(--line);padding:8px 11px;border-radius:30px}
+.settings{border:1px solid var(--line);background:#0b151b;color:#b9d1da;border-radius:11px;width:38px;height:38px;font-size:17px;cursor:pointer;transition:.2s}.settings:hover{border-color:#3b9ab2;color:var(--cyan);transform:rotate(25deg)}
+main{flex:1;display:grid;place-items:center;position:relative;min-height:450px}
+.face-wrap{width:min(650px,86vw);height:min(430px,62vh);position:relative;display:grid;place-items:center;animation:float 4.5s ease-in-out infinite}
+.face{width:100%;height:100%;position:relative;filter:drop-shadow(0 0 26px rgba(20,194,238,.12))}
+.eye{position:absolute;top:42%;width:clamp(72px,13vw,118px);height:clamp(72px,13vw,118px);border-radius:27px;background:radial-gradient(circle at 34% 27%,#c9f8ff 0,#73eaff 19%,#20cfff 52%,#087eae 100%);box-shadow:0 0 12px #42dcff,0 0 34px #14c9ff9c,0 0 70px #009bd34d;transform:translate(-50%,-50%);overflow:hidden;transition:height .25s ease,width .28s cubic-bezier(.2,.8,.2,1),border-radius .25s,filter .25s}
+.eye.left{left:37%;}.eye.right{left:63%;transform:translate(-50%,-50%) scale(var(--right-scale,1))}
+.eye:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#fff5,transparent 42%,#003e681c);border-radius:inherit}
+.lid{position:absolute;z-index:2;left:-8%;right:-8%;top:-2%;height:var(--lid,0%);background:#030608;transition:height .25s ease;transform:rotate(var(--tilt,0deg));transform-origin:center top}
+.mouth{position:absolute;left:50%;top:70%;width:54px;height:13px;transform:translateX(-50%);border-bottom:5px solid var(--cyan);border-radius:0 0 50% 50%;filter:drop-shadow(0 0 8px #2bd8ff);transition:all .22s ease}
+.mouth.open{height:30px;background:linear-gradient(#2bd8ff,#087ea9);border:3px solid #8ceeff;border-radius:45% 45% 55% 55%;box-shadow:0 0 20px #19cfff}
+.statusbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:-5px;color:#8da9b4;font-size:11px;letter-spacing:.2em}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+footer{height:72px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;color:#58717c;font-size:10px;letter-spacing:.12em}
+.controls{display:flex;gap:7px}.state{background:transparent;color:#78919c;border:1px solid var(--line);padding:8px 11px;border-radius:9px;font-size:10px;letter-spacing:.08em;cursor:pointer;transition:.2s}.state:hover,.state.active{color:var(--cyan);border-color:#268ba5;background:#0a2029}
+.panel{position:absolute;z-index:5;right:20px;top:18px;width:250px;padding:18px;background:rgba(8,17,22,.97);border:1px solid #245061;border-radius:16px;box-shadow:0 18px 50px #000b;display:none}.panel.show{display:block;animation:appear .18s ease-out}.panel h3{margin:0 0 14px;font-size:12px;letter-spacing:.13em}.panel p{font-size:11px;color:#77919c;line-height:1.6}.panel button{width:100%;padding:10px;border-radius:9px;background:#0b2029;border:1px solid #1e5365;color:#a9eaff;cursor:pointer}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes appear{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:620px){header{padding:0 16px}.pill{display:none}.github-link{padding:8px 9px;font-size:0}.github-link svg{width:17px;height:17px}footer{height:auto;min-height:86px;padding:14px;gap:12px;flex-direction:column}.controls{flex-wrap:wrap;justify-content:center}.state{padding:7px 9px}.shell{min-height:90vh}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="mark">✦</div><div><strong>JARVIS</strong><small>LOCAL INTELLIGENCE</small></div></div>
+    <div class="header-right"><span class="pill">OLLAMA · LOCAL MODEL</span><a class="github-link" href="https://github.com/out4time/jarvis" target="_blank" rel="noopener noreferrer" aria-label="Open Jarvis on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.1c-3.1.68-3.75-1.32-3.75-1.32-.5-1.3-1.24-1.65-1.24-1.65-1.01-.7.08-.69.08-.69 1.12.08 1.71 1.15 1.71 1.15 1 1.7 2.62 1.21 3.26.92.1-.72.39-1.21.71-1.49-2.47-.28-5.07-1.24-5.07-5.5 0-1.22.44-2.21 1.15-2.99-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.11-1.44 3.05-1.14 3.05-1.14.61 1.53.23 2.67.11 2.95.72.78 1.15 1.77 1.15 2.99 0 4.27-2.6 5.21-5.08 5.49.4.35.76 1.02.76 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>View on GitHub ↗</a><button class="settings" id="settingsBtn" aria-label="Settings">⚙</button></div>
+  </header>
+  <main>
+    <div class="face-wrap"><div class="face" id="face">
+      <div class="eye left" id="leftEye"><div class="lid"></div></div>
+      <div class="eye right" id="rightEye"><div class="lid"></div></div>
+      <div class="mouth" id="mouth"></div>
+    </div></div>
+    <div class="panel" id="panel"><h3>FACE SETTINGS</h3><p>Preview the different Jarvis states using the controls below. Connect these states to your Python backend when embedding the face in your app.</p><button id="closePanel">Close settings</button></div>
+  </main>
+  <div class="statusbar"><span class="dot" id="dot"></span><span id="status">STANDBY</span></div>
+  <footer><span>JARVIS · BETA PREVIEW <span style="color:#34515d"> / </span> BUILT FOR LOCAL AI</span><div class="controls" id="controls">
+    <button class="state active" data-state="idle">IDLE</button><button class="state" data-state="listening">LISTENING</button><button class="state" data-state="thinking">THINKING</button><button class="state" data-state="speaking">SPEAKING</button><button class="state" data-state="sleeping">SLEEPING</button>
+  </div></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id), left=$('leftEye'),right=$('rightEye'),mouth=$('mouth'),status=$('status'),dot=$('dot');
+let current='idle',blinkTimer,lookTimer,talkTimer;
+function setState(state){
+ current=state;document.querySelectorAll('.state').forEach(b=>b.classList.toggle('active',b.dataset.state===state));
+ status.textContent=state==='idle'?'STANDBY':state.toUpperCase();
+ document.documentElement.style.setProperty('--cyan',state==='sleeping'?'#397f9a':state==='thinking'?'#72cfff':'#55ddff');
+ const lids={idle:0,listening:0,thinking:13,speaking:0,sleeping:95};
+ left.querySelector('.lid').style.height=lids[state]+'%';right.querySelector('.lid').style.height=lids[state]+'%';
+ right.style.setProperty('--right-scale',state==='thinking'?'1.13':state==='listening'?'1.04':'1');
+ left.style.width=right.style.width=state==='listening'?'clamp(78px,14vw,126px)':'clamp(72px,13vw,118px)';
+ mouth.classList.toggle('open',state==='speaking');
+ mouth.style.width=state==='happy'?'66px':state==='thinking'?'32px':'54px';
+ dot.style.opacity=state==='sleeping'?'.35':'1';
+}
+function blink(){
+ if(current==='sleeping')return;
+ [left,right].forEach((eye,i)=>{if(Math.random()<(i===0?.92:.72)){const lid=eye.querySelector('.lid');lid.style.height='92%';setTimeout(()=>{if(current!=='sleeping')lid.style.height=current==='thinking'?'13%':'0%'},125)}});
+}
+function look(){if(current==='sleeping'||current==='thinking')return;const x=(Math.random()-.5)*12,y=(Math.random()-.5)*8;left.style.translate=`${x}px ${y}px`;right.style.translate=`${x}px ${y}px`;}
+function animateMouth(){if(current!=='speaking')return;mouth.style.height=(12+Math.random()*22)+'px';mouth.style.width=(44+Math.random()*22)+'px';}
+function schedule(){clearTimeout(blinkTimer);blinkTimer=setTimeout(()=>{blink();schedule()},2200+Math.random()*3200)}
+schedule();lookTimer=setInterval(look,2300);talkTimer=setInterval(animateMouth,105);
+$('controls').addEventListener('click',e=>{const b=e.target.closest('[data-state]');if(b)setState(b.dataset.state)});
+$('settingsBtn').onclick=()=>$('panel').classList.toggle('show');$('closePanel').onclick=()=>$('panel').classList.remove('show');
+setState('idle');
+</script>
+</body>
+</html>
